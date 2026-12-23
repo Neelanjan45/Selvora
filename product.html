@@ -71,6 +71,9 @@
 
                     <img id="productImage" src="" alt="">
 
+                    <button class="product-gallery-arrow product-gallery-arrow-prev" id="productImagePrev" type="button" aria-label="Previous image" hidden>‹</button>
+                    <button class="product-gallery-arrow product-gallery-arrow-next" id="productImageNext" type="button" aria-label="Next image" hidden>›</button>
+
                     <span class="product-detail-index" id="productIndex"></span>
 
                 </div>
@@ -164,9 +167,36 @@
 
                 </div><!-- /product-overview-row -->
 
-                <section class="product-description-row" aria-label="Product description">
+                <section class="product-description-row" aria-label="Product description" id="productDescriptionSection">
                     <h2 id="product-description-title">Product Description</h2>
                     <div class="product-description" id="productDescription"></div>
+                </section>
+
+                <!-- Bundle-only content; hidden for individual fragrances -->
+                <section class="bundle-section" id="bundleContentsSection" hidden>
+                    <div class="bundle-section-heading">
+                        <span class="section-label">Inside the collection</span>
+                        <h2>Four fragrances. Four expressions.</h2>
+                        <p>Explore the scents included in The Prelude.</p>
+                    </div>
+                    <div class="bundle-fragrance-grid" id="bundleFragranceGrid"></div>
+                </section>
+
+                <section class="bundle-section bundle-includes" id="bundleIncludesSection" hidden>
+                    <div class="bundle-section-heading">
+                        <span class="section-label">A little something extra</span>
+                        <h2>Complimentary samples</h2>
+                        <p>Four additional 2 ml samples to revisit, compare and discover.</p>
+                    </div>
+                    <div class="bundle-sample-list" id="bundleSampleList"></div>
+                </section>
+
+                <section class="bundle-section" id="bundleDetailsSection" hidden>
+                    <div class="bundle-section-heading">
+                        <span class="section-label">The details</span>
+                        <h2>What’s included</h2>
+                    </div>
+                    <div class="bundle-detail-list" id="bundleDetailList"></div>
                 </section>
 
             </section>
