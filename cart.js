@@ -15,6 +15,8 @@ const cartCount = document.querySelector("#cartCount");
 
 const cartEmpty = document.querySelector("#cartEmpty");
 
+const cartLoading = document.querySelector("#cartLoading");
+
 const cartContent = document.querySelector("#cartContent");
 
 const cartItems = document.querySelector("#cartItems");
@@ -77,6 +79,7 @@ let totals = {
 ========================================================= */
 
 document.addEventListener("DOMContentLoaded", async () => {
+  showCartLoading();
   updateCartCount();
   await refreshCartProducts();
   updateCartCount();
@@ -250,10 +253,25 @@ function updateCartCount() {
 }
 
 /* =========================================================
+   CART LOADING STATE
+========================================================= */
+
+function showCartLoading() {
+  if (cartLoading) cartLoading.hidden = false;
+  if (cartEmpty) cartEmpty.hidden = true;
+  if (cartContent) cartContent.hidden = true;
+  if (orderSection) orderSection.hidden = true;
+  if (orderSuccess) orderSuccess.hidden = true;
+}
+
+
+/* =========================================================
    RENDER CART
 ========================================================= */
 
 function renderCart() {
+  if (cartLoading) cartLoading.hidden = true;
+
   if (!cart.length) {
     cartEmpty.hidden = false;
     cartContent.hidden = true;

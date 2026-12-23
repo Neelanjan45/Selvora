@@ -37,8 +37,41 @@
 
             <!-- Loading -->
 
-            <div class="product-loading" id="productLoading">
-                <span>Loading fragrance...</span>
+            <div class="product-loading" id="productLoading" aria-label="Loading fragrance details">
+                <div class="product-skeleton" aria-hidden="true">
+                    <div class="product-skeleton-overview">
+                        <div class="product-skeleton-gallery">
+                            <div class="skeleton-block skeleton-main-image"></div>
+                            <div class="skeleton-thumbnails">
+                                <span class="skeleton-block"></span>
+                                <span class="skeleton-block"></span>
+                                <span class="skeleton-block"></span>
+                            </div>
+                        </div>
+                        <div class="product-skeleton-info">
+                            <span class="skeleton-block skeleton-back"></span>
+                            <span class="skeleton-block skeleton-eyebrow"></span>
+                            <span class="skeleton-block skeleton-title"></span>
+                            <span class="skeleton-block skeleton-tagline"></span>
+                            <div class="skeleton-purchase">
+                                <div><span class="skeleton-block skeleton-label"></span><span class="skeleton-block skeleton-value"></span></div>
+                                <div><span class="skeleton-block skeleton-label"></span><span class="skeleton-block skeleton-value skeleton-price"></span></div>
+                            </div>
+                            <div class="skeleton-actions">
+                                <span class="skeleton-block skeleton-quantity"></span>
+                                <span class="skeleton-block skeleton-button"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="skeleton-lower">
+                        <span class="skeleton-block skeleton-section-title"></span>
+                        <div class="skeleton-card-grid">
+                            <span class="skeleton-block skeleton-card"></span>
+                            <span class="skeleton-block skeleton-card"></span>
+                        </div>
+                    </div>
+                </div>
+                <span class="product-loading-label">Preparing your fragrance...</span>
             </div>
 
 

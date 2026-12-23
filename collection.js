@@ -147,7 +147,7 @@ function createProductCard(product, index) {
                     <span class="product-index">${displayIndex}</span>
                     <span class="product-type-label">${typeLabel}</span>
                     ${image
-                        ? `<img src="${escapeAttribute(image)}" alt="${escapeAttribute(title)}" loading="lazy" />`
+                        ? `<img src="${escapeAttribute(image)}" alt="${escapeAttribute(title)}" loading="lazy" decoding="async" />`
                         : `<div class="product-image-placeholder" aria-hidden="true"></div>`
                     }
                 </div>
@@ -201,11 +201,25 @@ function formatStatus(status) {
 
 function showLoading() {
 
-    collectionLoading.hidden = false;
+    collectionLoading.hidden = true;
     collectionEmpty.hidden = true;
     collectionError.hidden = true;
 
-    productGrid.innerHTML = "";
+    // Keep the catalogue layout visible while products and bundles load.
+    productGrid.innerHTML = Array.from({ length: 6 }, () => `
+        <article class="product-card collection-skeleton" aria-hidden="true">
+            <div class="skeleton-visual"></div>
+            <div class="skeleton-info">
+                <div>
+                    <span class="skeleton-line skeleton-name"></span>
+                    <span class="skeleton-line skeleton-mood"></span>
+                    <span class="skeleton-line skeleton-link"></span>
+                </div>
+                <span class="skeleton-line skeleton-price"></span>
+            </div>
+        </article>
+    `).join("");
+
     if (productCount) productCount.textContent = "";
 }
 

@@ -208,7 +208,7 @@
     gap: 25px;
     margin-top: 20px;
     color: var(--muted);
-    font-size: 11px;
+    font-size: 13px;
 }
 
 .summary-row strong {
@@ -271,7 +271,7 @@
     display: block;
     margin-bottom: 10px;
     color: var(--muted);
-    font-size: 9px;
+    font-size: 11px;
     letter-spacing: 0.14em;
     text-transform: uppercase;
 }
@@ -322,7 +322,7 @@
     min-height: 17px;
     margin-top: 9px;
     color: var(--muted);
-    font-size: 9px;
+    font-size: 10px;
     line-height: 1.5;
 }
 
@@ -382,7 +382,7 @@
 .cart-note {
     margin-top: 17px;
     color: var(--muted);
-    font-size: 9px;
+    font-size: 11px;
     line-height: 1.7;
     text-align: center;
 }
@@ -457,7 +457,7 @@
     display: block;
     margin-bottom: 9px;
     color: var(--muted);
-    font-size: 9px;
+    font-size: 12px;
     letter-spacing: 0.13em;
     text-transform: uppercase;
 }
@@ -566,6 +566,159 @@
 
 
 /* =========================================================
+   CART LOADING SKELETON
+========================================================= */
+
+.cart-loading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 90px;
+    align-items: start;
+    position: relative;
+    padding-bottom: 42px;
+}
+
+.cart-loading[hidden] {
+    display: none !important;
+}
+
+.cart-loading-items {
+    min-width: 0;
+}
+
+.cart-loading-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    margin-bottom: 30px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid var(--line);
+}
+
+.cart-skeleton {
+    display: block;
+    position: relative;
+    overflow: hidden;
+    border-radius: 2px;
+    background: rgba(105, 111, 94, 0.12);
+}
+
+.cart-skeleton::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.48), transparent);
+    animation: cartSkeletonShimmer 1.45s ease-in-out infinite;
+}
+
+.cart-skeleton-label {
+    width: 118px;
+    height: 9px;
+}
+
+.cart-skeleton-heading {
+    width: 190px;
+    height: 28px;
+}
+
+.cart-loading-item {
+    display: grid;
+    grid-template-columns: 145px minmax(0, 1fr);
+    gap: 26px;
+    padding: 28px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.cart-skeleton-image {
+    width: 145px;
+    aspect-ratio: 0.82 / 1;
+}
+
+.cart-loading-item-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 13px;
+    padding-top: 5px;
+}
+
+.cart-skeleton-name {
+    width: min(70%, 230px);
+    height: 25px;
+}
+
+.cart-skeleton-name-short {
+    width: min(52%, 175px);
+}
+
+.cart-skeleton-mood {
+    width: 115px;
+    height: 9px;
+}
+
+.cart-skeleton-size {
+    width: 85px;
+    height: 9px;
+    margin-top: 12px;
+}
+
+.cart-skeleton-actions {
+    width: 110px;
+    height: 34px;
+    margin-top: auto;
+}
+
+.cart-loading-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    padding: 30px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.24);
+}
+
+.cart-skeleton-summary-row {
+    width: 100%;
+    height: 14px;
+}
+
+.cart-skeleton-summary-total {
+    width: 100%;
+    height: 28px;
+    margin-top: 4px;
+}
+
+.cart-skeleton-coupon {
+    width: 100%;
+    height: 43px;
+    margin-top: 10px;
+}
+
+.cart-skeleton-button {
+    width: 100%;
+    height: 50px;
+    margin-top: 2px;
+}
+
+.cart-loading-caption {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    color: var(--muted);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+@keyframes cartSkeletonShimmer {
+    100% {
+        transform: translateX(100%);
+    }
+}
+
+
+/* =========================================================
    HIDDEN
 ========================================================= */
 
@@ -594,6 +747,15 @@
         gap: 55px;
     }
 
+    .cart-loading {
+        grid-template-columns: 1fr;
+        gap: 35px;
+    }
+
+    .cart-loading-summary {
+        max-width: none;
+    }
+
     .cart-summary {
         position: static;
     }
@@ -619,6 +781,19 @@
     .cart-item {
         grid-template-columns: 95px minmax(0, 1fr);
         gap: 17px;
+    }
+
+    .cart-loading-item {
+        grid-template-columns: 95px minmax(0, 1fr);
+        gap: 17px;
+    }
+
+    .cart-skeleton-image {
+        width: 95px;
+    }
+
+    .cart-loading-summary {
+        padding: 24px;
     }
 
     .cart-item-image {
@@ -655,5 +830,13 @@
 
     .order-form-actions .cart-button {
         width: 100%;
+    }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+    .cart-skeleton::after {
+        animation: none;
+        transform: none;
     }
 }

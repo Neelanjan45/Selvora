@@ -231,18 +231,16 @@ function renderProduct(product) {
     }
 
 
-    renderGallery(product.media);
-
+    // Show the essential product information immediately. The main image is
+    // requested separately, while secondary gallery thumbnails are deferred.
     if (bundleContentsSection) bundleContentsSection.hidden = true;
     if (bundleIncludesSection) bundleIncludesSection.hidden = true;
     if (bundleDetailsSection) bundleDetailsSection.hidden = true;
     if (productDescriptionSection) productDescriptionSection.hidden = false;
 
     setupAvailability(product.status);
-
-    productLoading.hidden = true;
-    productError.hidden = true;
-    productContent.hidden = false;
+    revealProductContent();
+    renderGallery(product.media);
 }
 
 
@@ -260,13 +258,23 @@ function renderBundle(bundle) {
     if (productSize) productSize.textContent = "4 × 10 ml + 4 × 2 ml samples";
     if (productPrice) productPrice.textContent = formatPrice(bundle.price, bundle.currency);
 
-    renderGallery(bundle.media);
     setupAvailability(bundle.status);
 
     const items = Array.isArray(bundle.items) ? bundle.items : [];
     const included = uniqueBundleProducts(items.filter(item => item.item_type === "included"));
     const samples = items.filter(item => item.item_type === "complimentary");
 
+    // Reveal the hero and purchase area first; non-critical bundle sections
+    // are populated on the next idle opportunity.
+    if (bundleContentsSection) bundleContentsSection.hidden = true;
+    if (bundleIncludesSection) bundleIncludesSection.hidden = true;
+    if (bundleDetailsSection) bundleDetailsSection.hidden = true;
+    if (productDescriptionSection) productDescriptionSection.hidden = true;
+
+    revealProductContent();
+    renderGallery(bundle.media);
+
+    scheduleNonCriticalRender(() => {
     renderBundleFragrances(included);
     renderBundleSamples(samples);
     renderBundleDetails(bundle, items);
@@ -274,13 +282,7 @@ function renderBundle(bundle) {
     if (bundleContentsSection) bundleContentsSection.hidden = included.length === 0;
     if (bundleIncludesSection) bundleIncludesSection.hidden = samples.length === 0;
     if (bundleDetailsSection) bundleDetailsSection.hidden = false;
-    // Keep the bundle's long description section hidden for now.
-    // The bundle intro remains available in the hero/tagline area.
-    if (productDescriptionSection) productDescriptionSection.hidden = true;
-
-    productLoading.hidden = true;
-    productError.hidden = true;
-    productContent.hidden = false;
+    });
 }
 
 function uniqueBundleProducts(items) {
@@ -458,8 +460,12 @@ function renderGallery(media) {
 
     if (!productGalleryThumbnails) return;
 
+    // Secondary images should not compete with the main product image or
+    // delay the first visible product details.
     productGalleryThumbnails.replaceChildren();
+    productGalleryThumbnails.hidden = true;
 
+    scheduleNonCriticalRender(() => {
     if (productMediaItems.length < 2) {
         productGalleryThumbnails.hidden = true;
         return;
@@ -470,12 +476,13 @@ function renderGallery(media) {
         button.type = "button";
         button.className = "product-gallery-thumbnail";
         button.setAttribute("aria-label", `View product image ${index + 1}`);
-        button.setAttribute("aria-pressed", index === 0 ? "true" : "false");
+            button.setAttribute("aria-pressed", index === activeGalleryIndex ? "true" : "false");
 
         const thumbnail = document.createElement("img");
         thumbnail.src = item.url;
         thumbnail.alt = "";
         thumbnail.loading = "lazy";
+        thumbnail.decoding = "async";
 
         button.appendChild(thumbnail);
         button.addEventListener("click", () => selectGalleryImage(index));
@@ -483,6 +490,7 @@ function renderGallery(media) {
     });
 
     productGalleryThumbnails.hidden = false;
+    });
 }
 
 
@@ -511,6 +519,9 @@ function selectGalleryImage(index) {
     if (!item || !productImage) return;
     activeGalleryIndex = normalizedIndex;
 
+    productImage.loading = "eager";
+    productImage.decoding = "async";
+    productImage.fetchPriority = "high";
     productImage.src = item.url;
     productImage.alt = `${currentProduct?.name || "Selvora"} fragrance image ${index + 1}`;
 
@@ -788,6 +799,28 @@ function formatPrice(
 
 
     return `${currency} ${amount.toLocaleString()}`;
+}
+
+
+/* =========================================================
+   PROGRESSIVE RENDERING
+========================================================= */
+
+// The API currently returns each product/bundle as one JSON response.
+// Render the essential fields first, then schedule secondary UI work so it
+// does not compete with the first visible content.
+function revealProductContent() {
+    if (productLoading) productLoading.hidden = true;
+    if (productError) productError.hidden = true;
+    if (productContent) productContent.hidden = false;
+}
+
+function scheduleNonCriticalRender(callback) {
+    if (typeof window.requestIdleCallback === "function") {
+        window.requestIdleCallback(callback, { timeout: 700 });
+    } else {
+        window.setTimeout(callback, 80);
+    }
 }
 
 
