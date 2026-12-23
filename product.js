@@ -28,8 +28,11 @@ const productImage =
 
 const productGalleryThumbnails =
     document.querySelector("#productGalleryThumbnails");
+const productImagePrev = document.querySelector("#productImagePrev");
+const productImageNext = document.querySelector("#productImageNext");
 
 let productMediaItems = [];
+let activeGalleryIndex = 0;
 
 const productIndex =
     document.querySelector("#productIndex");
@@ -66,6 +69,14 @@ const addToCartButton =
 
 const cartFeedback =
     document.querySelector("#cartFeedback");
+
+const bundleFragranceGrid = document.querySelector("#bundleFragranceGrid");
+const bundleSampleList = document.querySelector("#bundleSampleList");
+const bundleDetailList = document.querySelector("#bundleDetailList");
+const bundleContentsSection = document.querySelector("#bundleContentsSection");
+const bundleIncludesSection = document.querySelector("#bundleIncludesSection");
+const bundleDetailsSection = document.querySelector("#bundleDetailsSection");
+const productDescriptionSection = document.querySelector("#productDescriptionSection");
 
 
 /* =========================================================
@@ -127,54 +138,40 @@ document.addEventListener(
 ========================================================= */
 
 async function loadProduct() {
-
     showLoading();
-
     try {
-
-        const response = await fetch(
-            `${PRODUCT_API_URL}?action=product&slug=${encodeURIComponent(
-                productSlug
-            )}`,
-            {
-                method: "GET",
-                headers: {
-                    "Accept": "application/json"
-                }
-            }
+        // First resolve a regular fragrance. If the slug is not a product,
+        // resolve it as a bundle using the same clean route.
+        const productResponse = await fetch(
+            `${PRODUCT_API_URL}?action=product&slug=${encodeURIComponent(productSlug)}`,
+            { method: "GET", headers: { "Accept": "application/json" } }
         );
+        if (!productResponse.ok) throw new Error(`Product request failed: ${productResponse.status}`);
+        const productData = await productResponse.json();
 
-        if (!response.ok) {
-            throw new Error(
-                `Product request failed: ${response.status}`
-            );
+        if (productData.success && productData.product) {
+            currentProduct = productData.product;
+            renderProduct(currentProduct);
+            return;
         }
 
-        const data = await response.json();
-
-        if (!data.success || !data.product) {
-            throw new Error(
-                data.error || "Product not found."
-            );
+        const bundleResponse = await fetch(
+            `${PRODUCT_API_URL}?action=bundle&slug=${encodeURIComponent(productSlug)}`,
+            { method: "GET", headers: { "Accept": "application/json" } }
+        );
+        if (!bundleResponse.ok) throw new Error(`Bundle request failed: ${bundleResponse.status}`);
+        const bundleData = await bundleResponse.json();
+        if (!bundleData.success || !bundleData.bundle) {
+            throw new Error(bundleData.error || productData.error || "Product or bundle not found.");
         }
 
-        currentProduct = data.product;
-
-        renderProduct(currentProduct);
-
+        currentProduct = { ...bundleData.bundle, item_type: "bundle", size: "The Prelude Set" };
+        renderBundle(currentProduct);
     } catch (error) {
-
-        console.error(
-            "Selvora product error:",
-            error
-        );
-
-        showError(
-            "This fragrance could not be found."
-        );
+        console.error("Selvora product/bundle error:", error);
+        showError("This fragrance or collection could not be found.");
     }
 }
-
 
 /* =========================================================
    RENDER PRODUCT
@@ -236,11 +233,176 @@ function renderProduct(product) {
 
     renderGallery(product.media);
 
+    if (bundleContentsSection) bundleContentsSection.hidden = true;
+    if (bundleIncludesSection) bundleIncludesSection.hidden = true;
+    if (bundleDetailsSection) bundleDetailsSection.hidden = true;
+    if (productDescriptionSection) productDescriptionSection.hidden = false;
+
     setupAvailability(product.status);
 
     productLoading.hidden = true;
     productError.hidden = true;
     productContent.hidden = false;
+}
+
+
+/* =========================================================
+   BUNDLE DETAIL
+========================================================= */
+
+function renderBundle(bundle) {
+    document.title = `${bundle.name} | Selvora`;
+    if (productIndex) productIndex.textContent = String(bundle.display_order || "").padStart(2, "0");
+    if (productMood) productMood.textContent = "THE PRELUDE · DISCOVERY SET";
+    if (productName) productName.textContent = bundle.name || "";
+    if (productTagline) productTagline.textContent = bundle.tagline || "";
+    if (productDescription) productDescription.innerHTML = renderDescriptionHTML(bundle.description || "");
+    if (productSize) productSize.textContent = "4 × 10 ml + 4 × 2 ml samples";
+    if (productPrice) productPrice.textContent = formatPrice(bundle.price, bundle.currency);
+
+    renderGallery(bundle.media);
+    setupAvailability(bundle.status);
+
+    const items = Array.isArray(bundle.items) ? bundle.items : [];
+    const included = uniqueBundleProducts(items.filter(item => item.item_type === "included"));
+    const samples = items.filter(item => item.item_type === "complimentary");
+
+    renderBundleFragrances(included);
+    renderBundleSamples(samples);
+    renderBundleDetails(bundle, items);
+
+    if (bundleContentsSection) bundleContentsSection.hidden = included.length === 0;
+    if (bundleIncludesSection) bundleIncludesSection.hidden = samples.length === 0;
+    if (bundleDetailsSection) bundleDetailsSection.hidden = false;
+    // Keep the bundle's long description section hidden for now.
+    // The bundle intro remains available in the hero/tagline area.
+    if (productDescriptionSection) productDescriptionSection.hidden = true;
+
+    productLoading.hidden = true;
+    productError.hidden = true;
+    productContent.hidden = false;
+}
+
+function uniqueBundleProducts(items) {
+    const seen = new Set();
+    return items.filter(item => {
+        const key = String(item.product_id ?? item.product?.id ?? item.product?.slug ?? "");
+        if (!item.product || !key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
+}
+
+function renderBundleFragrances(items) {
+    if (!bundleFragranceGrid) return;
+
+    bundleFragranceGrid.innerHTML = items.map(item => {
+        const product = item.product || {};
+        const profile = product.profile || {};
+        const notes = [
+            ...(product.notes?.top || []),
+            ...(product.notes?.heart || []),
+            ...(product.notes?.base || [])
+        ].filter(Boolean);
+
+        const noteLine = notes.length
+            ? notes.join(" · ")
+            : (product.fragrance_family || product.mood || "");
+
+        const description =
+            product.short_description ||
+            product.scent_description ||
+            product.character_description ||
+            product.wearing_description ||
+            "";
+
+        const ratingFields = [
+            ["Freshness", profile.freshness],
+            ["Sweetness", profile.sweetness],
+            ["Warmth", profile.warmth],
+            ["Floral", profile.floral_character],
+            ["Intensity", profile.intensity]
+        ];
+
+        const ratings = ratingFields
+            .filter(([, value]) => value !== null && value !== undefined && value !== "")
+            .map(([label, value]) => {
+                const score = Math.max(0, Math.min(5, Number(value) || 0));
+                return `<div class="bundle-profile-metric">
+                    <span>${label}</span>
+                    <span class="bundle-profile-scale" aria-label="${score} out of 5">
+                        ${Array.from({ length: 5 }, (_, index) =>
+                            `<i class="${index < score ? "is-filled" : ""}"></i>`
+                        ).join("")}
+                    </span>
+                </div>`;
+            }).join("");
+
+        const labels = [
+            profile.longevity_label !== null && profile.longevity_label !== undefined && String(profile.longevity_label).trim() !== ""
+                ? `<div><span>Lasts around</span><strong>${escapeHTML(String(profile.longevity_label))} hrs</strong></div>` : "",
+            // profile.projection_label !== null && profile.projection_label !== undefined && String(profile.projection_label).trim() !== ""
+            //     ? `<div class="bundle-profile-explained"><span>How far the scent carries</span><strong>${profileLevel(profile.projection_label)}</strong></div>` : "",
+            // profile.sillage_label !== null && profile.sillage_label !== undefined && String(profile.sillage_label).trim() !== ""
+            //     ? `<div class="bundle-profile-explained"><span>Fragrance trail <small>The scent left behind as you move</small></span><strong>${profileLevel(profile.sillage_label)}</strong></div>` : ""
+        ].filter(Boolean).join("");
+
+        const suitability = [
+            profile.season_suitability ? `<span>${escapeHTML(String(profile.season_suitability))}</span>` : "",
+            profile.occasion_suitability ? `<span>${escapeHTML(String(profile.occasion_suitability))}</span>` : ""
+        ].filter(Boolean).join("");
+
+        const hasProfile = Boolean(ratings || labels || suitability);
+
+        return `<article class="bundle-fragrance-card">
+            <div class="bundle-profile-card">
+                <span class="bundle-profile-eyebrow">FRAGRANCE PROFILE</span>
+                ${ratings ? `<div class="bundle-profile-metrics">${ratings}</div>` : ""}
+                ${labels ? `<div class="bundle-profile-labels">${labels}</div>` : ""}
+                ${suitability ? `<div class="bundle-profile-tags">${suitability}</div>` : ""}
+                ${!hasProfile ? `<p class="bundle-profile-pending">Fragrance profile coming soon.</p>` : ""}
+            </div>
+            <div class="bundle-fragrance-copy">
+                <span class="bundle-item-size">${escapeHTML(item.size || product.size || "10 ml")}</span>
+                <h3>${escapeHTML(product.name || "")}</h3>
+                ${description ? `<p class="bundle-fragrance-description">${escapeHTML(description)}</p>` : ""}
+                ${noteLine ? `<p class="bundle-note-line">${escapeHTML(noteLine)}</p>` : ""}
+            </div>
+        </article>`;
+    }).join("");
+}
+
+function profileLevel(value) {
+    const score = Number(value);
+    if (!Number.isFinite(score)) return escapeHTML(String(value));
+    const levels = { 1: "Very soft", 2: "Soft", 3: "Moderate", 4: "Noticeable", 5: "Strong" };
+    return levels[Math.max(1, Math.min(5, Math.round(score)))] || escapeHTML(String(value));
+}
+
+
+function renderBundleSamples(items) {
+    if (!bundleSampleList) return;
+    const samples = items.filter(item => item.product);
+    bundleSampleList.innerHTML = samples.map(item => `
+        <div class="bundle-sample-row">
+            <span>${escapeHTML(item.product.name || "")}</span>
+            <span>${escapeHTML(item.size || "2 ml")}</span>
+        </div>
+    `).join("");
+}
+
+function renderBundleDetails(bundle, items) {
+    if (!bundleDetailList) return;
+    const included = items.filter(item => item.item_type === "included");
+    const samples = items.filter(item => item.item_type === "complimentary");
+    const total = items.reduce((sum, item) => sum + Number(item.quantity || 1), 0);
+    bundleDetailList.innerHTML = `
+        <div><span>Collection</span><strong>${escapeHTML(bundle.name || "")}</strong></div>
+        <div><span>Main fragrances</span><strong>${included.reduce((sum, item) => sum + Number(item.quantity || 1), 0)} × ${escapeHTML(included[0]?.size || "10 ml")}</strong></div>
+        <div><span>Complimentary samples</span><strong>${samples.reduce((sum, item) => sum + Number(item.quantity || 1), 0)} × ${escapeHTML(samples[0]?.size || "2 ml")}</strong></div>
+        <div><span>Total pieces</span><strong>${total}</strong></div>
+        <div><span>Set type</span><strong>${escapeHTML(String(bundle.bundle_type || "Discovery set").replace(/_/g, " "))}</strong></div>
+    `;
 }
 
 
@@ -290,6 +452,9 @@ function renderGallery(media) {
 
     productImage.hidden = false;
     selectGalleryImage(0);
+    const hasMultipleImages = productMediaItems.length > 1;
+    if (productImagePrev) productImagePrev.hidden = !hasMultipleImages;
+    if (productImageNext) productImageNext.hidden = !hasMultipleImages;
 
     if (!productGalleryThumbnails) return;
 
@@ -340,8 +505,11 @@ function getMediaOrder(item) {
 
 
 function selectGalleryImage(index) {
-    const item = productMediaItems[index];
+    if (!productMediaItems.length) return;
+    const normalizedIndex = (index + productMediaItems.length) % productMediaItems.length;
+    const item = productMediaItems[normalizedIndex];
     if (!item || !productImage) return;
+    activeGalleryIndex = normalizedIndex;
 
     productImage.src = item.url;
     productImage.alt = `${currentProduct?.name || "Selvora"} fragrance image ${index + 1}`;
@@ -353,10 +521,14 @@ function selectGalleryImage(index) {
         .forEach((button, buttonIndex) => {
             button.setAttribute(
                 "aria-pressed",
-                buttonIndex === index ? "true" : "false"
+                buttonIndex === normalizedIndex ? "true" : "false"
             );
         });
 }
+
+
+productImagePrev?.addEventListener("click", () => selectGalleryImage(activeGalleryIndex - 1));
+productImageNext?.addEventListener("click", () => selectGalleryImage(activeGalleryIndex + 1));
 
 
 /* =========================================================
@@ -491,7 +663,10 @@ addToCartButton?.addEventListener(
             cart.push({
 
                 id:
-                    currentProduct.id,
+                    currentProduct.id || currentProduct.bundle_id,
+
+                item_type:
+                    currentProduct.item_type || "product",
 
                 slug:
                     currentProduct.slug,
@@ -500,7 +675,7 @@ addToCartButton?.addEventListener(
                     currentProduct.name,
 
                 size:
-                    currentProduct.size,
+                    currentProduct.item_type === "bundle" ? "Bundle" : currentProduct.size,
 
                 price:
                     currentProduct.price,

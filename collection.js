@@ -15,6 +15,7 @@ const collectionLoading = document.querySelector("#collectionLoading");
 const collectionEmpty = document.querySelector("#collectionEmpty");
 const collectionError = document.querySelector("#collectionError");
 const retryButton = document.querySelector("#retryCollection");
+const productCount = document.querySelector("#productCount");
 
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -31,53 +32,74 @@ async function loadCollection() {
     showLoading();
 
     try {
-
-        const response = await fetch(
-            `${COLLECTION_API_URL}?action=products`,
-            {
+        // Products and bundles share one catalogue grid.
+        // Inactive standalone fragrances remain hidden, but can still
+        // appear as live-linked components inside an active bundle.
+        const [productsResponse, bundlesResponse] = await Promise.all([
+            fetch(`${COLLECTION_API_URL}?action=products`, {
                 method: "GET",
-                headers: {
-                    "Accept": "application/json"
-                }
-            }
-        );
+                headers: { "Accept": "application/json" }
+            }),
+            fetch(`${COLLECTION_API_URL}?action=bundles`, {
+                method: "GET",
+                headers: { "Accept": "application/json" }
+            })
+        ]);
 
-        if (!response.ok) {
+        if (!productsResponse.ok || !bundlesResponse.ok) {
             throw new Error(
-                `Collection request failed: ${response.status}`
+                `Catalogue request failed: products ${productsResponse.status}, bundles ${bundlesResponse.status}`
             );
         }
 
-        const data = await response.json();
+        const [productsData, bundlesData] = await Promise.all([
+            productsResponse.json(),
+            bundlesResponse.json()
+        ]);
 
-        if (!data.success) {
-            throw new Error(
-                data.error || "Unable to load collection."
-            );
+        if (!productsData.success) {
+            throw new Error(productsData.error || "Unable to load fragrances.");
+        }
+        if (!bundlesData.success) {
+            throw new Error(bundlesData.error || "Unable to load discovery sets.");
         }
 
-        const products = Array.isArray(data.products)
-            ? data.products
+        const products = Array.isArray(productsData.products)
+            ? productsData.products
+            : [];
+        const bundles = Array.isArray(bundlesData.bundles)
+            ? bundlesData.bundles
             : [];
 
-        if (!products.length) {
+        const activeProducts = products.filter(item =>
+            String(item.status || "active").trim().toLowerCase() === "active"
+        );
+        const activeBundles = bundles.filter(item =>
+            String(item.status || "inactive").trim().toLowerCase() === "active"
+        );
+
+        // Keep one combined list and honour each record's display_order.
+        const catalogueItems = [
+            ...activeProducts.map(item => ({ ...item, catalogue_type: "product" })),
+            ...activeBundles.map(item => ({ ...item, catalogue_type: "bundle" }))
+        ].sort((a, b) => {
+            const orderDifference = Number(a.display_order || 999) - Number(b.display_order || 999);
+            if (orderDifference !== 0) return orderDifference;
+            return a.catalogue_type === "bundle" ? -1 : 1;
+        });
+
+        if (!catalogueItems.length) {
             showEmpty();
             return;
         }
 
-        renderProducts(products);
+        renderProducts(catalogueItems);
 
     } catch (error) {
-
-        console.error(
-            "Selvora collection error:",
-            error
-        );
-
+        console.error("Selvora collection error:", error);
         showError();
     }
 }
-
 
 /* =========================================================
    RENDER PRODUCTS
@@ -86,10 +108,12 @@ async function loadCollection() {
 function renderProducts(products) {
 
     productGrid.innerHTML = products
-        .map((product, index) =>
-            createProductCard(product, index)
-        )
+        .map((product, index) => createProductCard(product, index))
         .join("");
+
+    if (productCount) {
+        productCount.textContent = `${products.length} ${products.length === 1 ? "item" : "items"} in the collection`;
+    }
 
     collectionLoading.hidden = true;
     collectionEmpty.hidden = true;
@@ -105,93 +129,40 @@ function renderProducts(products) {
 
 function createProductCard(product, index) {
 
-    const image =
-        product.media?.[0]?.url || "";
-
-    const displayIndex =
-        String(index + 1).padStart(2, "0");
-
-    const price =
-        formatPrice(product.price, product.currency);
-
-    const status =
-        String(product.status || "active")
-            .toLowerCase();
-
-    const isAvailable =
-        status === "active";
+    const isBundle = product.catalogue_type === "bundle";
+    const image = product.media?.[0]?.url || "";
+    const displayIndex = String(index + 1).padStart(2, "0");
+    const price = formatPrice(product.price, product.currency);
+    const title = product.name || "Selvora fragrance";
+    const descriptor = isBundle
+        ? (product.tagline || "A curated fragrance set")
+        : (product.mood || product.tagline || "");
+    const linkLabel = isBundle ? "Explore the set" : "View fragrance";
+    const typeLabel = isBundle ? "Discovery set" : "Fragrance";
 
     return `
-        <article class="product-card reveal">
-
+        <article class="product-card reveal ${isBundle ? "product-card-bundle" : "product-card-fragrance"}">
+            <a class="product-card-link" href="/fragrances/${encodeURIComponent(product.slug || "")}" aria-label="${escapeAttribute(`${linkLabel}: ${title}`)}">
             <div class="product-visual">
-
-                <span class="product-index">
-                    ${displayIndex}
-                </span>
-
-                ${
-                    image
-                        ? `
-                            <img
-                                src="${escapeAttribute(image)}"
-                                alt="${escapeAttribute(
-                                    product.name
-                                )} fragrance"
-                                loading="lazy"
-                            />
-                          `
-                        : `
-                            <div
-                                class="product-image-placeholder"
-                                aria-hidden="true">
-                            </div>
-                          `
-                }
-
-            </div>
-
-            <div class="product-info">
-
-                <div>
-
-                    <h3 class="product-name">
-                        ${escapeHTML(product.name)}
-                    </h3>
-
-                    <p class="product-mood">
-                        ${escapeHTML(product.mood || "")}
-                    </p>
-
-                    <a
-                        class="product-link"
-                        href="/fragrances/${encodeURIComponent(
-                            product.slug
-                        )}"
-                    >
-                        View fragrance
-                    </a>
-
-                </div>
-
-                <div class="product-price">
-
-                    ${
-                        isAvailable
-                            ? price
-                            : escapeHTML(
-                                formatStatus(status)
-                            )
+                    <span class="product-index">${displayIndex}</span>
+                    <span class="product-type-label">${typeLabel}</span>
+                    ${image
+                        ? `<img src="${escapeAttribute(image)}" alt="${escapeAttribute(title)}" loading="lazy" />`
+                        : `<div class="product-image-placeholder" aria-hidden="true"></div>`
                     }
-
                 </div>
-
-            </div>
-
+                <div class="product-info">
+                    <div>
+                        <h3 class="product-name">${escapeHTML(title)}</h3>
+                        <p class="product-mood">${escapeHTML(descriptor)}</p>
+                        <span class="product-link">${linkLabel}</span>
+                    </div>
+                    <div class="product-price">${price}</div>
+                </div>
+            </a>
         </article>
     `;
 }
-
 
 /* =========================================================
    PRICE
@@ -235,6 +206,7 @@ function showLoading() {
     collectionError.hidden = true;
 
     productGrid.innerHTML = "";
+    if (productCount) productCount.textContent = "";
 }
 
 
@@ -245,6 +217,7 @@ function showEmpty() {
     collectionError.hidden = true;
 
     productGrid.innerHTML = "";
+    if (productCount) productCount.textContent = "";
 }
 
 
@@ -255,6 +228,7 @@ function showError() {
     collectionError.hidden = false;
 
     productGrid.innerHTML = "";
+    if (productCount) productCount.textContent = "";
 }
 
 

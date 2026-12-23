@@ -63,6 +63,7 @@ let cart = readCart();
 
 let appliedCoupon = null;
 let cartRefreshFailed = false;
+let isSubmittingOrder = false;
 
 let totals = {
   subtotal: 0,
@@ -107,6 +108,11 @@ function readCart() {
       .map((item) => ({
         id: item.id || "",
         slug: item.slug,
+        item_type: item.item_type || (
+          String(item.size || "").trim().toLowerCase() === "bundle"
+            ? "bundle"
+            : "product"
+        ),
         name: item.name || item.slug,
         size: item.size || "",
         price: Number(item.price || 0),
@@ -133,37 +139,42 @@ async function refreshCartProducts() {
   cart = await Promise.all(
     cart.map(async (item) => {
       try {
-        const response = await fetch(
-          `${CART_API_URL}?action=product&slug=${encodeURIComponent(item.slug)}`,
-          {
-            method: "GET",
-            headers: { Accept: "application/json" },
-          },
+        const isBundle = item.item_type === "bundle";
+        let data = await fetchCartCatalogueItem(
+          isBundle ? "bundle" : "product",
+          item.slug,
         );
 
-        if (!response.ok) {
-          throw new Error(`Product refresh failed: ${response.status}`);
+        // Compatibility for older saved bundle entries that predate item_type.
+        if (!isBundle && (!data.success || !data.product)) {
+          const bundleData = await fetchCartCatalogueItem("bundle", item.slug);
+          if (bundleData.success && bundleData.bundle) {
+            data = bundleData;
+            item.item_type = "bundle";
+          }
         }
 
-        const data = await response.json();
-        if (!data.success || !data.product) {
-          throw new Error(data.error || `Product not found: ${item.slug}`);
+        const catalogueItem =
+          item.item_type === "bundle" ? data.bundle : data.product;
+
+        if (!data.success || !catalogueItem) {
+          throw new Error(data.error || `Catalogue item not found: ${item.slug}`);
         }
 
-        const product = data.product;
         return {
           ...item,
-          id: product.id || item.id,
-          slug: product.slug || item.slug,
-          name: product.name || item.name,
-          size: product.size || item.size,
-          price: Number(product.price ?? item.price),
-          currency: product.currency || item.currency || "INR",
-          image: getFirstProductImage(product.media) || item.image,
+          item_type: item.item_type || "product",
+          id: catalogueItem.id || catalogueItem.bundle_id || item.id,
+          slug: catalogueItem.slug || item.slug,
+          name: catalogueItem.name || item.name,
+          size: item.item_type === "bundle"
+            ? "The Prelude Set"
+            : (catalogueItem.size || item.size),
+          price: Number(catalogueItem.price ?? item.price),
+          currency: catalogueItem.currency || item.currency || "INR",
+          image: getFirstProductImage(catalogueItem.media) || item.image,
         };
       } catch (error) {
-        // Retain the saved item for display, but do not allow checkout with
-        // potentially stale catalogue pricing.
         cartRefreshFailed = true;
         console.warn(`Selvora could not refresh "${item.slug}":`, error);
         return item;
@@ -172,6 +183,22 @@ async function refreshCartProducts() {
   );
 
   localStorage.setItem(CART_KEY, JSON.stringify(cart));
+}
+
+async function fetchCartCatalogueItem(action, slug) {
+  const response = await fetch(
+    `${CART_API_URL}?action=${action}&slug=${encodeURIComponent(slug)}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(`Catalogue refresh failed: ${response.status}`);
+  }
+
+  return response.json();
 }
 
 function getFirstProductImage(media) {
@@ -295,7 +322,9 @@ function createCartItem(item, index) {
 
                 <p class="cart-item-size">
 
-                    ${escapeHTML(item.size)} ml ·
+                    ${item.item_type === "bundle"
+                      ? "The Prelude Set"
+                      : `${escapeHTML(item.size)} ml`} ·
 
                     ${formatPrice(unitPrice, item.currency)}
 
@@ -612,13 +641,17 @@ document.querySelector("#customerPincode")?.addEventListener("input", event => {
 orderForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  if (!cart.length || cartRefreshFailed) {
+  if (!cart.length || cartRefreshFailed || isSubmittingOrder) {
     return;
   }
 
+  isSubmittingOrder = true;
   orderMessage.textContent = "";
 
+  // Prevent duplicate submissions and prevent navigation while the order
+  // request is being processed.
   submitOrderButton.disabled = true;
+  backToCart.disabled = true;
 
   submitOrderButton.textContent = "Submitting...";
 
@@ -700,7 +733,10 @@ orderForm?.addEventListener("submit", async (event) => {
     orderMessage.textContent =
       error.message || "Something went wrong. Please try again.";
 
+    // The request failed, so allow the customer to retry or return to cart.
+    isSubmittingOrder = false;
     submitOrderButton.disabled = false;
+    backToCart.disabled = false;
 
     submitOrderButton.textContent = "Submit order request";
   }
