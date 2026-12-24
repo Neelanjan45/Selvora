@@ -349,9 +349,23 @@ function renderBundleFragrances(items) {
             //     ? `<div class="bundle-profile-explained"><span>Fragrance trail <small>The scent left behind as you move</small></span><strong>${profileLevel(profile.sillage_label)}</strong></div>` : ""
         ].filter(Boolean).join("");
 
+        const splitProfileTags = value => String(value ?? "")
+            .split(",")
+            .map(tag => tag.trim())
+            .filter(Boolean);
+
+        const seasonTags = splitProfileTags(profile.season_suitability);
+        const occasionTags = splitProfileTags(profile.occasion_suitability);
+
         const suitability = [
-            profile.season_suitability ? `<span>${escapeHTML(String(profile.season_suitability))}</span>` : "",
-            profile.occasion_suitability ? `<span>${escapeHTML(String(profile.occasion_suitability))}</span>` : ""
+            seasonTags.length ? `<div class="bundle-profile-tag-group">
+                <span class="bundle-profile-tag-title">Suggested season</span>
+                <div class="bundle-profile-tags">${seasonTags.map(tag => `<span>${escapeHTML(tag)}</span>`).join("")}</div>
+            </div>` : "",
+            occasionTags.length ? `<div class="bundle-profile-tag-group">
+                <span class="bundle-profile-tag-title">Suggested occasions</span>
+                <div class="bundle-profile-tags">${occasionTags.map(tag => `<span>${escapeHTML(tag)}</span>`).join("")}</div>
+            </div>` : ""
         ].filter(Boolean).join("");
 
         const hasProfile = Boolean(ratings || labels || suitability);
@@ -361,7 +375,7 @@ function renderBundleFragrances(items) {
                 <span class="bundle-profile-eyebrow">FRAGRANCE PROFILE</span>
                 ${ratings ? `<div class="bundle-profile-metrics">${ratings}</div>` : ""}
                 ${labels ? `<div class="bundle-profile-labels">${labels}</div>` : ""}
-                ${suitability ? `<div class="bundle-profile-tags">${suitability}</div>` : ""}
+                ${suitability ? `<div class="bundle-profile-suitability">${suitability}</div>` : ""}
                 ${!hasProfile ? `<p class="bundle-profile-pending">Fragrance profile coming soon.</p>` : ""}
             </div>
             <div class="bundle-fragrance-copy">

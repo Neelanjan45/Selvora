@@ -498,51 +498,6 @@
 
 }
 
-
-@media (max-width: 600px) {
-
-    .product-detail {
-        padding: 30px 7vw 110px;
-    }
-
-
-    .product-detail-content {
-        gap: 40px;
-    }
-
-
-    .product-detail-image {
-        aspect-ratio: 1 / 1;
-    }
-
-
-    .product-detail-heading h1 {
-        font-size: clamp(48px, 15vw, 72px);
-    }
-
-
-    .product-description {
-        padding-top: 28px;
-    }
-
-
-    .purchase-actions {
-        flex-direction: column;
-    }
-
-
-    .quantity-control {
-        width: 100%;
-    }
-
-
-    .add-to-cart {
-        width: 100%;
-    }
-
-}
-
-
 /* =========================================================
    REDUCED MOTION
    ========================================================= */
@@ -671,13 +626,6 @@
 @media (max-width: 900px) {
     .bundle-fragrance-grid { grid-template-columns: 1fr; }
 }
-@media (max-width: 600px) {
-    .bundle-fragrance-card { grid-template-columns: 105px minmax(0, 1fr); gap: 15px; }
-    .bundle-fragrance-copy h3 { font-size: 24px; }
-    .bundle-sample-row, .bundle-detail-list > div { gap: 12px; }
-    .bundle-detail-list span { font-size: 16px; }
-}
-
 
 /* Bundle fragrance profile cards */
 .bundle-fragrance-card {
@@ -797,22 +745,6 @@
 @media (max-width: 900px) {
     .bundle-fragrance-grid { grid-template-columns: 1fr; }
 }
-@media (max-width: 600px) {
-    .bundle-fragrance-card {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 16px;
-    }
-    .bundle-fragrance-copy { order: 1; }
-    .bundle-profile-card { order: 2; min-height: 0; padding: 20px; gap: 15px; }
-    .bundle-profile-metric { font-size: 12px; }
-    .bundle-profile-scale i { width: 13px; }
-    .bundle-fragrance-copy h3 { font-size: 27px; }
-    .bundle-fragrance-description { font-size: 12px; }
-    .product-gallery-arrow { width: 38px; height: 38px; font-size: 26px; }
-    .product-gallery-arrow-prev { left: 10px; }
-    .product-gallery-arrow-next { right: 10px; }
-}
-
 
 /* =========================================================
    PROGRESSIVE PRODUCT LOADING SKELETON
@@ -891,7 +823,104 @@
     .product-skeleton-info { max-width: 700px; width: 100%; padding-right: 0; margin: 0 auto; }
     .skeleton-back { margin-bottom: 35px; }
 }
+@media (prefers-reduced-motion: reduce) {
+    .skeleton-block::after { animation: none; }
+}
+
+
+/* Profile suitability labels and explanatory note */
+.bundle-profile-suitability {
+    display: grid;
+    gap: 13px;
+    padding-top: 4px;
+}
+
+.bundle-profile-tag-group {
+    display: grid;
+    gap: 7px;
+}
+
+.bundle-profile-tag-title {
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+.bundle-profile-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.bundle-profile-tags span {
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.3;
+    letter-spacing: .03em;
+    text-transform: capitalize;
+    white-space: normal;
+}
+
+.bundle-profile-note {
+    max-width: 900px;
+    margin-top: 28px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.8;
+}
+
 @media (max-width: 600px) {
+    .product-detail {
+        padding: 30px 7vw 110px;
+    }
+
+    .product-detail-content {
+        gap: 40px;
+    }
+
+    .product-detail-image {
+        aspect-ratio: 1 / 1;
+    }
+
+    .product-detail-heading h1 {
+        font-size: clamp(48px, 15vw, 72px);
+    }
+
+    .product-description {
+        padding-top: 28px;
+    }
+
+    .purchase-actions {
+        flex-direction: column;
+    }
+
+    .quantity-control {
+        width: 100%;
+    }
+
+    .add-to-cart {
+        width: 100%;
+    }
+    .bundle-fragrance-card { grid-template-columns: 105px minmax(0, 1fr); gap: 15px; }
+    .bundle-fragrance-copy h3 { font-size: 24px; }
+    .bundle-sample-row, .bundle-detail-list > div { gap: 12px; }
+    .bundle-detail-list span { font-size: 16px; }
+    .bundle-fragrance-card {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+    .bundle-fragrance-copy { order: 1; }
+    .bundle-profile-card { order: 2; min-height: 0; padding: 20px; gap: 15px; }
+    .bundle-profile-metric { font-size: 12px; }
+    .bundle-profile-scale i { width: 13px; }
+    .bundle-fragrance-copy h3 { font-size: 27px; }
+    .bundle-fragrance-description { font-size: 12px; }
+    .product-gallery-arrow { width: 38px; height: 38px; font-size: 26px; }
+    .product-gallery-arrow-prev { left: 10px; }
+    .product-gallery-arrow-next { right: 10px; }
     .product-loading { padding-top: 5px; }
     .product-skeleton-overview { gap: 32px; }
     .skeleton-thumbnails .skeleton-block { width: 60px; height: 60px; }
@@ -901,7 +930,7 @@
     .skeleton-quantity, .skeleton-button { width: 100%; height: 50px; }
     .skeleton-card-grid { grid-template-columns: 1fr; }
     .skeleton-card { min-height: 120px; }
-}
-@media (prefers-reduced-motion: reduce) {
-    .skeleton-block::after { animation: none; }
+    .bundle-profile-note {
+        margin-top: 22px;
+    }
 }
