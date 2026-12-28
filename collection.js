@@ -2,6 +2,16 @@
    SELVORA — COLLECTION PAGE
    ========================================================= */
 
+/* =========================================================
+   SELVORA ANALYTICS
+========================================================= */
+function trackSelvoraEvent(eventName, parameters = {}) {
+    if (typeof window.gtag !== "function") return;
+    window.gtag("event", eventName, parameters);
+}
+
+
+
 /*
   Google Apps Script / Google Sheet API endpoint.
 
@@ -110,6 +120,25 @@ function renderProducts(products) {
     productGrid.innerHTML = products
         .map((product, index) => createProductCard(product, index))
         .join("");
+
+    // Track catalogue selections using the same product data used to render each card.
+    productGrid.querySelectorAll("a.product-card-link").forEach((link, index) => {
+        link.addEventListener("click", () => {
+            const product = products[index];
+            if (!product) return;
+
+            trackSelvoraEvent("select_item", {
+                item_list_name: "Selvora Fragrances",
+                items: [{
+                    item_id: String(product.id || product.bundle_id || product.slug || ""),
+                    item_name: product.name || "",
+                    item_category: product.catalogue_type === "bundle" ? "Discovery Set" : "Fragrance",
+                    price: Number(product.price || 0),
+                    quantity: 1
+                }]
+            });
+        });
+    });
 
     if (productCount) {
         productCount.textContent = `${products.length} ${products.length === 1 ? "item" : "items"} in the collection`;

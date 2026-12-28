@@ -2,6 +2,16 @@
    SELVORA — PRODUCT DETAIL
    ========================================================= */
 
+/* =========================================================
+   SELVORA ANALYTICS
+========================================================= */
+function trackSelvoraEvent(eventName, parameters = {}) {
+    if (typeof window.gtag !== "function") return;
+    window.gtag("event", eventName, parameters);
+}
+
+
+
 
 /* =========================================================
    PRODUCT DATA
@@ -241,6 +251,18 @@ function renderProduct(product) {
     setupAvailability(product.status);
     revealProductContent();
     renderGallery(product.media);
+
+    trackSelvoraEvent("view_item", {
+        currency: product.currency || "INR",
+        value: Number(product.price || 0),
+        items: [{
+            item_id: String(product.id || product.slug || ""),
+            item_name: product.name || "",
+            item_category: "Fragrance",
+            price: Number(product.price || 0),
+            quantity: 1
+        }]
+    });
 }
 
 
@@ -273,6 +295,18 @@ function renderBundle(bundle) {
 
     revealProductContent();
     renderGallery(bundle.media);
+
+    trackSelvoraEvent("view_item", {
+        currency: bundle.currency || "INR",
+        value: Number(bundle.price || 0),
+        items: [{
+            item_id: String(bundle.id || bundle.bundle_id || bundle.slug || ""),
+            item_name: bundle.name || "",
+            item_category: "Discovery Set",
+            price: Number(bundle.price || 0),
+            quantity: 1
+        }]
+    });
 
     scheduleNonCriticalRender(() => {
     renderBundleFragrances(included);
@@ -722,6 +756,17 @@ addToCartButton?.addEventListener(
             JSON.stringify(cart)
         );
 
+        trackSelvoraEvent("add_to_cart", {
+            currency: currentProduct.currency || "INR",
+            value: Number(currentProduct.price || 0) * quantity,
+            items: [{
+                item_id: String(currentProduct.id || currentProduct.bundle_id || currentProduct.slug || ""),
+                item_name: currentProduct.name || "",
+                item_category: currentProduct.item_type === "bundle" ? "Discovery Set" : "Fragrance",
+                price: Number(currentProduct.price || 0),
+                quantity
+            }]
+        });
 
         updateCartCount();
         showCartFeedback(quantity);
