@@ -2,6 +2,16 @@
    SELVORA — CUSTOMER FEEDBACK
    ========================================================= */
 
+/* =========================================================
+   SELVORA ANALYTICS
+========================================================= */
+function trackSelvoraEvent(eventName, parameters = {}) {
+    if (typeof window.gtag !== "function") return;
+    window.gtag("event", eventName, parameters);
+}
+
+
+
 const FEEDBACK_API_URL = "https://script.google.com/macros/s/AKfycbw5x2_GxhYIV1SEX4fON8YUORn8LZ-Pz-eZ3Sv7wmU93iXxDDwwy22MDoRP2WiNPowvZQ/exec";
 
 const feedbackModal = document.querySelector("#feedbackModal");

@@ -2,6 +2,16 @@
    SELVORA — CART
 ========================================================= */
 
+/* =========================================================
+   SELVORA ANALYTICS
+========================================================= */
+function trackSelvoraEvent(eventName, parameters = {}) {
+    if (typeof window.gtag !== "function") return;
+    window.gtag("event", eventName, parameters);
+}
+
+
+
 const CART_API_URL =
   "https://script.google.com/macros/s/AKfycbw5x2_GxhYIV1SEX4fON8YUORn8LZ-Pz-eZ3Sv7wmU93iXxDDwwy22MDoRP2WiNPowvZQ/exec";
 
@@ -82,6 +92,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   showCartLoading();
   updateCartCount();
   await refreshCartProducts();
+  if (cart.length) trackSelvoraEvent("view_cart", {
+    currency: "INR",
+    value: cart.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0),
+    items: cart.map(item => ({ item_id: String(item.id || item.slug || ""), item_name: item.name || "", item_category: item.item_type === "bundle" ? "Discovery Set" : "Fragrance", quantity: Number(item.quantity || 1), price: Number(item.price || 0) }))
+  });
   updateCartCount();
   renderCart();
 
@@ -629,6 +644,18 @@ placeOrderButton?.addEventListener("click", () => {
 
   orderSection.hidden = false;
 
+  trackSelvoraEvent("begin_checkout", {
+    currency: "INR",
+    value: Number(totals.total || 0),
+    items: cart.map(item => ({
+      item_id: String(item.id || item.slug || ""),
+      item_name: item.name || "",
+      item_category: item.item_type === "bundle" ? "Discovery Set" : "Fragrance",
+      price: Number(item.price || 0),
+      quantity: Number(item.quantity || 1)
+    }))
+  });
+
   orderSection.scrollIntoView({
     behavior: "smooth",
     block: "start",
@@ -744,6 +771,12 @@ orderForm?.addEventListener("submit", async (event) => {
       throw new Error(data.error || "We could not submit the order.");
     }
 
+    trackSelvoraEvent("order_request_submitted", {
+      transaction_id: String(data.order.order_id || ""),
+      currency: data.order.currency || "INR",
+      value: Number(data.order.total || data.order.grand_total || 0),
+      items: cart.map(item => ({ item_id: String(item.id || item.slug || ""), item_name: item.name || "", quantity: Number(item.quantity || 1), price: Number(item.price || 0) }))
+    });
     showOrderSuccess(data.order.order_id);
   } catch (error) {
     console.error("Selvora order error:", error);
