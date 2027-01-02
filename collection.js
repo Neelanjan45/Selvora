@@ -161,7 +161,12 @@ function createProductCard(product, index) {
     const isBundle = product.catalogue_type === "bundle";
     const image = product.media?.[0]?.url || "";
     const displayIndex = String(index + 1).padStart(2, "0");
-    const price = formatPrice(product.price, product.currency);
+    const originalPrice = Number(product.original_price ?? product.price ?? 0);
+    const discountPrice = Number(product.discount_price || 0);
+    const hasDiscount = discountPrice > 0 && discountPrice < originalPrice;
+    const price = hasDiscount
+        ? `<span class="price-original">${formatPrice(originalPrice, product.currency)}</span><span class="price-discount">${formatPrice(discountPrice, product.currency)}</span>`
+        : formatPrice(product.price, product.currency);
     const title = product.name || "Selvora fragrance";
     const descriptor = isBundle
         ? (product.tagline || "A curated fragrance set")

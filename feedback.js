@@ -66,33 +66,67 @@ async function loadFeedbackProducts() {
   if (!feedbackProduct) return;
 
   try {
-    const response = await fetch(
-      `${FEEDBACK_API_URL}?action=products`,
-      { headers: { Accept: "application/json" } }
+    const [productsResponse, bundlesResponse] = await Promise.all([
+      fetch(`${FEEDBACK_API_URL}?action=products`, {
+        headers: { Accept: "application/json" }
+      }),
+      fetch(`${FEEDBACK_API_URL}?action=bundles`, {
+        headers: { Accept: "application/json" }
+      })
+    ]);
+
+    if (!productsResponse.ok || !bundlesResponse.ok) {
+      throw new Error(
+        `Catalogue request failed: products ${productsResponse.status}, bundles ${bundlesResponse.status}`
+      );
+    }
+
+    const [productsData, bundlesData] = await Promise.all([
+      productsResponse.json(),
+      bundlesResponse.json()
+    ]);
+
+    if (!productsData.success || !Array.isArray(productsData.products)) {
+      throw new Error(productsData.error || "Unable to load fragrances.");
+    }
+
+    if (!bundlesData.success || !Array.isArray(bundlesData.bundles)) {
+      throw new Error(bundlesData.error || "Unable to load discovery sets.");
+    }
+
+    const activeProducts = productsData.products.filter((product) =>
+      String(product.status || "").trim().toLowerCase() === "active"
     );
 
-    if (!response.ok) {
-      throw new Error(`Product request failed: ${response.status}`);
-    }
-
-    const data = await response.json();
-
-    if (!data.success || !Array.isArray(data.products)) {
-      throw new Error(data.error || "Unable to load fragrances.");
-    }
-
-    const activeProducts = data.products.filter((product) => {
-      return String(product.status || "").toLowerCase() === "active";
-    });
+    const activeBundles = bundlesData.bundles.filter((bundle) =>
+      String(bundle.status || "").trim().toLowerCase() === "active"
+    );
 
     feedbackProduct.innerHTML = `
-      <option value="">Choose a fragrance</option>
+      <option value="">Choose a product</option>
+      ${activeProducts.length ? `
+        <optgroup label="Individual fragrances">
       ${activeProducts.map((product) => `
-        <option value="${escapeFeedbackAttribute(product.slug)}">
+            <option value="product:${escapeFeedbackAttribute(product.slug)}">
           ${escapeFeedbackHTML(product.name)}
         </option>
       `).join("")}
+        </optgroup>
+      ` : ""}
+      ${activeBundles.length ? `
+        <optgroup label="Discovery sets">
+          ${activeBundles.map((bundle) => `
+            <option value="bundle:${escapeFeedbackAttribute(bundle.slug)}">
+              ${escapeFeedbackHTML(bundle.name)}
+            </option>
+          `).join("")}
+        </optgroup>
+      ` : ""}
     `;
+
+    if (!activeProducts.length && !activeBundles.length) {
+      feedbackProduct.innerHTML = `<option value="">No products available</option>`;
+    }
 
     feedbackProductsLoaded = true;
 
@@ -111,9 +145,19 @@ async function submitFeedback(event) {
 
   const formData = new FormData(feedbackForm);
 
+  const selectedProduct = String(formData.get("product") || "").trim();
+  const separatorIndex = selectedProduct.indexOf(":");
+  const productType = separatorIndex > -1
+    ? selectedProduct.slice(0, separatorIndex)
+    : "product";
+  const productSlug = separatorIndex > -1
+    ? selectedProduct.slice(separatorIndex + 1)
+    : selectedProduct;
+
   const payload = {
     action: "submitFeedback",
-    product_slug: String(formData.get("product") || "").trim(),
+    product_type: productType,
+    product_slug: productSlug,
     rating: Number(formData.get("rating") || 0),
     feedback: String(formData.get("feedback") || "").trim(),
     name: String(formData.get("name") || "").trim(),
