@@ -174,11 +174,6 @@
   font-size: 11px;
 }
 
-.product-price {
-  font-size: 12px;
-  white-space: nowrap;
-}
-
 .product-link {
   display: inline-block;
   margin-top: 18px;
@@ -381,4 +376,24 @@
   .collection-skeleton .skeleton-line {
     animation: none;
   }
+}
+
+
+/* Sale pricing */
+.product-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.price-original {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.price-discount {
+  color: var(--forest);
+  font-weight: 600;
 }

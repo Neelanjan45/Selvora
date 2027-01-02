@@ -233,11 +233,7 @@ function renderProduct(product) {
 
     if (productPrice) {
 
-        productPrice.textContent =
-            formatPrice(
-                product.price,
-                product.currency
-            );
+        productPrice.innerHTML = renderPriceHTML(product, product.currency);
     }
 
 
@@ -278,7 +274,7 @@ function renderBundle(bundle) {
     if (productTagline) productTagline.textContent = bundle.tagline || "";
     if (productDescription) productDescription.innerHTML = renderDescriptionHTML(bundle.description || "");
     if (productSize) productSize.textContent = "4 × 10 ml + 4 × 2 ml samples";
-    if (productPrice) productPrice.textContent = formatPrice(bundle.price, bundle.currency);
+    if (productPrice) productPrice.innerHTML = renderPriceHTML(bundle, bundle.currency);
 
     setupAvailability(bundle.status);
 
@@ -833,6 +829,18 @@ function showCartFeedback(quantity) {
         },
         2500
     );
+}
+
+
+function renderPriceHTML(item, currency = "INR") {
+    const original = Number(item.original_price ?? item.price ?? 0);
+    const discount = Number(item.discount_price || 0);
+    const hasDiscount = discount > 0 && discount < original;
+
+    if (!hasDiscount) return escapeHTML(formatPrice(item.price, currency));
+
+    return `<span class="price-original">${escapeHTML(formatPrice(original, currency))}</span>
+        <span class="price-discount">${escapeHTML(formatPrice(discount, currency))}</span>`;
 }
 
 
